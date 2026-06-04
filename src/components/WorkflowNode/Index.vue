@@ -26,7 +26,9 @@ interface IProps {
   nodeConfig: INodeConfig;
 }
 const props = defineProps<IProps>();
-const emits = defineEmits(["update:nodeConfig"]);
+const emits = defineEmits<{
+  "update:nodeConfig": [nodeConfig: INodeConfig | null];
+}>();
 
 const componentMap = {
   [NodeType.START]: StartNode,
@@ -34,7 +36,7 @@ const componentMap = {
   [NodeType.ROUTE]: RouteNode,
 } as const;
 
-const updateChildNode = (childNode) => {
+const updateChildNode = (childNode: INodeConfig | null) => {
   const data = {
     ...props.nodeConfig,
     childNode,
@@ -42,7 +44,7 @@ const updateChildNode = (childNode) => {
   emits("update:nodeConfig", data);
 };
 
-const updateNodeConfig = (data) => {
+const updateNodeConfig = (data: INodeConfig | null) => {
   emits("update:nodeConfig", data);
 };
 </script>

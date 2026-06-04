@@ -1,8 +1,13 @@
 <template>
   <div class="add-node-btn-box">
     <div class="add-node-btn">
-      <APopover :arrow="false" placement="bottomLeft">
-        <button>+</button>
+      <APopover
+        v-model:open="isPopoverOpen"
+        :arrow="false"
+        placement="bottomLeft"
+        trigger="click"
+      >
+        <button type="button" aria-label="添加节点">+</button>
         <template #content>
           <div class="popover-menu">
             <div
@@ -21,17 +26,24 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from "vue";
 import type { INodeConfig, INodeType } from "../types/workflow";
 import { addNodeList, NodeType } from "./constant";
 
 interface IProps {
-  childNode?: INodeConfig;
+  childNode?: INodeConfig | null;
 }
 
 const props = defineProps<IProps>();
-const emits = defineEmits(["update:childNode"]);
+const emits = defineEmits<{
+  "update:childNode": [childNode: INodeConfig];
+}>();
+
+const isPopoverOpen = ref(false);
 
 const onAdd = (type: INodeType) => {
+  isPopoverOpen.value = false;
+
   switch (type) {
     case NodeType.ACTION:
       emits("update:childNode", {
@@ -67,35 +79,6 @@ const onAdd = (type: INodeType) => {
 </script>
 
 <style scoped>
-.add-node-btn-box {
-  width: 240px;
-  display: inline-flex;
-  flex-shrink: 0;
-  position: relative;
-}
-.add-node-btn-box:before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: -1;
-  margin: auto;
-  width: 2px;
-  height: 100%;
-  background-color: #cacaca;
-}
-.add-node-btn {
-  user-select: none;
-  width: 240px;
-  padding: 20px 0 32px;
-  display: flex;
-  flex-shrink: 0;
-  flex-grow: 1;
-  justify-content: center;
-}
-
 .popover-menu {
   display: flex;
   gap: 8px;

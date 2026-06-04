@@ -1,0 +1,146 @@
+.node-wrap {
+  display: inline-flex;
+  width: 100%;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0 50px;
+  position: relative;
+}
+
+.node-card {
+  display: inline-flex;
+  position: relative;
+  width: 220px;
+  min-height: 72px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 44px 16px 18px;
+  color: #1f2329;
+  font-size: 14px;
+  line-height: 20px;
+  background: #fff;
+  border: 1px solid #e5e6eb;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(31, 35, 41, 0.08);
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.node-card:hover {
+  border-color: #7bbcff;
+  box-shadow: 0 10px 24px rgba(22, 119, 255, 0.14);
+}
+
+.node-card-start {
+  justify-content: center;
+  padding-right: 18px;
+  color: #1677ff;
+  font-weight: 600;
+  border-color: #b7dcff;
+  background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+}
+
+.node-card-action::before,
+.node-card-start::before,
+.condition-card::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #1677ff;
+}
+
+.node-card-action::before {
+  background: #00b578;
+}
+
+.condition-card::before {
+  background: #ff9a2e;
+}
+
+.node-delete {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  color: #86909c;
+  background: #f2f3f5;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.node-delete:hover {
+  color: #f53f3f;
+  background: #fff0f0;
+}
+
+.add-node-btn-box {
+  width: 240px;
+  display: inline-flex;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.add-node-btn-box::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  margin: auto;
+  width: 2px;
+  height: 100%;
+  background-color: #c9cdd4;
+}
+
+.add-node-btn {
+  width: 240px;
+  padding: 20px 0 32px;
+  display: flex;
+  flex-shrink: 0;
+  flex-grow: 1;
+  justify-content: center;
+  user-select: none;
+}
+
+.add-node-btn button {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  background: #1677ff;
+  box-shadow: 0 6px 14px rgba(22, 119, 255, 0.22);
+  font-size: 20px;
+  line-height: 28px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.add-node-btn button:hover {
+  background: #4096ff;
+  box-shadow: 0 8px 18px rgba(22, 119, 255, 0.28);
+}

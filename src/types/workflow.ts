@@ -6,5 +6,5 @@ export interface INodeConfig {
   nodeName: string;
   type: INodeType;
   conditionNodes?: INodeConfig[];
-  childNode?: INodeConfig;
+  childNode?: INodeConfig | null;
 }

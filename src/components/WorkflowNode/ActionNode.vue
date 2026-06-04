@@ -1,8 +1,15 @@
 <template>
   <div class="node-wrap">
-    <div class="node-wrap-box">
+    <div class="node-card node-card-action">
       {{ nodeConfig.nodeName }}
-      <button @click="deleteChildNode(nodeConfig.childNode)">X</button>
+      <button
+        class="node-delete"
+        type="button"
+        aria-label="删除节点"
+        @click="deleteNode"
+      >
+        X
+      </button>
     </div>
     <AddNode
       :childNode="nodeConfig.childNode"
@@ -19,9 +26,11 @@ interface IProps {
   nodeConfig: INodeConfig;
 }
 const props = defineProps<IProps>();
-const emits = defineEmits(["update:nodeConfig"]);
+const emits = defineEmits<{
+  "update:nodeConfig": [nodeConfig: INodeConfig | null];
+}>();
 
-const updateChildNode = (childNode) => {
+const updateChildNode = (childNode: INodeConfig | null) => {
   const data = {
     ...props.nodeConfig,
     childNode,
@@ -29,35 +38,9 @@ const updateChildNode = (childNode) => {
   emits("update:nodeConfig", data);
 };
 
-const deleteChildNode = (nodeConfig) => {
-  emits("update:nodeConfig", nodeConfig);
+const deleteNode = () => {
+  emits("update:nodeConfig", props.nodeConfig.childNode ?? null);
 };
 </script>
 
-<style scoped>
-.node-wrap {
-  display: inline-flex;
-  width: 100%;
-
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: center;
-  flex-wrap: wrap;
-  padding: 0 50px;
-  position: relative;
-}
-
-.node-wrap .node-wrap-box {
-  display: inline-flex;
-  flex-direction: column;
-  position: relative;
-  width: 220px;
-  min-height: 72px;
-  -ms-flex-negative: 0;
-  flex-shrink: 0;
-  background: #fff;
-  border-radius: 4px;
-  cursor: pointer;
-  border: 1px solid #000;
-}
-</style>
+<style scoped></style>

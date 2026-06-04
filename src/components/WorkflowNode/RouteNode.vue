@@ -5,15 +5,22 @@
         <button class="add-branch" @click="addTerm">添加条件</button>
         <div
           class="col-box"
-          v-for="(item, index) in nodeConfig.conditionNodes"
+          v-for="(item, index) in conditionNodes"
           :key="index"
         >
           <div class="condition-node">
             <div class="condition-node-box">
-              <div class="auto-judge">
+              <div class="node-card condition-card">
                 {{ item.nodeName }}
                 <div class="title-wrapper">
-                  <button @click="delTerm(index)">X</button>
+                  <button
+                    class="node-delete"
+                    type="button"
+                    aria-label="删除条件"
+                    @click="delTerm(index)"
+                  >
+                    X
+                  </button>
                 </div>
               </div>
               <AddNode v-model:childNode="item.childNode" />
@@ -27,7 +34,7 @@
             <div class="top-left-cover-line"></div>
             <div class="bottom-left-cover-line"></div>
           </template>
-          <template v-if="index == nodeConfig.conditionNodes.length - 1">
+          <template v-if="index == conditionNodes.length - 1">
             <div class="top-right-cover-line"></div>
             <div class="bottom-right-cover-line"></div>
           </template>
@@ -39,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import type { INodeConfig } from "../../types/workflow";
 import { NodeType } from "../constant";
 import AddNode from "../AddNode.vue";
@@ -47,45 +55,79 @@ interface IProps {
   nodeConfig: INodeConfig;
 }
 const props = defineProps<IProps>();
-const emits = defineEmits(["update:nodeConfig"]);
+const emits = defineEmits<{
+  "update:nodeConfig": [nodeConfig: INodeConfig | null];
+}>();
+
+// 路由节点理论上一定有 conditionNodes，这里兜底空数组，避免异常数据导致模板报错。
+const conditionNodes = computed(() => props.nodeConfig.conditionNodes ?? []);
 
 const addTerm = () => {
-  const len = props.nodeConfig.conditionNodes.length + 1;
-  props.nodeConfig.conditionNodes.push({
-    nodeName: "条件" + len,
-    type: NodeType.CONDITION,
-    childNode: null,
+  // 不直接 push props.nodeConfig.conditionNodes，保持父组件数据由 emit 单向更新。
+  const nextConditionNodes = [
+    ...conditionNodes.value,
+    {
+      nodeName: `条件${conditionNodes.value.length + 1}`,
+      type: NodeType.CONDITION,
+      childNode: null,
+    },
+  ];
+
+  emits("update:nodeConfig", {
+    ...props.nodeConfig,
+    conditionNodes: nextConditionNodes,
   });
-  emits("update:nodeConfig", props.nodeConfig);
 };
 
-const reData = (data, addData) => {
-  if (!data.childNode) {
-    data.childNode = addData;
-  } else {
-    reData(data.childNode, addData);
+// 将 appendNode 接到 nodeConfig 这条链路的最后一个 childNode 上。
+// 删除路由并提升单个条件分支时，需要用它保留“路由后续节点”的执行顺序。
+const appendTailNode = (
+  nodeConfig: INodeConfig | null | undefined,
+  appendNode: INodeConfig | null | undefined,
+): INodeConfig | null => {
+  // 当前分支没有节点时，直接把要追加的节点作为这条链路。
+  if (!nodeConfig) {
+    return appendNode ?? null;
   }
+
+  // 找到链路尾部，把路由节点原本的 childNode 接到最后。
+  if (!nodeConfig.childNode) {
+    return {
+      ...nodeConfig,
+      childNode: appendNode ?? null,
+    };
+  }
+
+  return {
+    ...nodeConfig,
+    childNode: appendTailNode(nodeConfig.childNode, appendNode),
+  };
 };
 
-const delTerm = (index) => {
-  props.nodeConfig.conditionNodes.splice(index, 1);
-  emits("update:nodeConfig", props.nodeConfig);
-  if (props.nodeConfig.conditionNodes.length == 1) {
-    // 调整【条件的最后一个节点】的【下一个节点】是 【当前的下一个节点】
-    if (props.nodeConfig.childNode) {
-      if (props.nodeConfig.conditionNodes[0].childNode) {
-        reData(
-          props.nodeConfig.conditionNodes[0].childNode,
-          props.nodeConfig.childNode,
-        );
-      } else {
-        props.nodeConfig.conditionNodes[0].childNode =
-          props.nodeConfig.childNode;
-      }
-    }
-    // 调整【当前节点】的【下一个节点】是【条件的第一个节点】
-    emits("update:nodeConfig", props.nodeConfig.conditionNodes[0].childNode);
+const delTerm = (index: number) => {
+  // 先生成删除后的条件列表，避免 splice 直接修改 props。
+  const nextConditionNodes = conditionNodes.value.filter(
+    (_, itemIndex) => itemIndex !== index,
+  );
+
+  // 路由只剩一个条件时不再需要分支结构：
+  // 将保留下来的条件分支提升为当前节点，并把路由后面的节点接到分支尾部。
+  if (nextConditionNodes.length === 1) {
+    const [lastConditionNode] = nextConditionNodes;
+    const promotedNode = appendTailNode(
+      lastConditionNode.childNode,
+      props.nodeConfig.childNode,
+    );
+
+    emits("update:nodeConfig", promotedNode);
+    return;
   }
+
+  // 仍有多个条件时，保留路由节点，只更新它的条件集合。
+  emits("update:nodeConfig", {
+    ...props.nodeConfig,
+    conditionNodes: nextConditionNodes,
+  });
 };
 </script>
 
@@ -162,14 +204,10 @@ const delTerm = (index) => {
         flex-grow: 1;
         position: relative;
 
-        .auto-judge {
-          position: relative;
-          width: 220px;
-          min-height: 72px;
-          background: #fff;
-          border-radius: 4px;
-          padding: 14px 19px;
-          cursor: pointer;
+        .condition-card {
+          justify-content: flex-start;
+          align-items: flex-start;
+          padding: 16px 44px 16px 18px;
         }
       }
     }

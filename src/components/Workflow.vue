@@ -2,19 +2,26 @@
   <div class="flow-design-content">
     <section class="flow-design">
       <div class="zoom">
-        <div
+        <button
           class="zoom-out"
-          :class="nowVal == 50 && 'disabled'"
+          type="button"
+          :disabled="isMinZoom"
+          aria-label="缩小"
           @click="zoomSize('-')"
-        />
+        ></button>
         <span>{{ nowVal }}%</span>
-        <div
+        <button
           class="zoom-in"
-          :class="nowVal == 300 && 'disabled'"
+          type="button"
+          :disabled="isMaxZoom"
+          aria-label="放大"
           @click="zoomSize('+')"
-        />
+        ></button>
       </div>
-      <div class="box-scale" :style="`transform: scale(${nowVal / 100});`">
+      <button class="debug-node-config" type="button" @click="printNodeConfig">
+        打印数据
+      </button>
+      <div class="box-scale" :style="scaleStyle">
         <WorkflowNode
           :nodeConfig="nodeConfig"
           @update:nodeConfig="updateNodeConfig"
@@ -29,33 +36,45 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref, toRaw } from "vue";
 import WorkflowNode from "./WorkflowNode/Index.vue";
 import type { INodeConfig } from "../types/workflow";
-const nowVal = ref(100);
+
+const MIN_ZOOM = 50;
+const MAX_ZOOM = 300;
+const ZOOM_STEP = 10;
+
 interface IProps {
   nodeConfig: INodeConfig;
 }
-defineProps<IProps>();
+const props = defineProps<IProps>();
 
-const emits = defineEmits(["update:nodeConfig"]);
+const emits = defineEmits<{
+  "update:nodeConfig": [nodeConfig: INodeConfig];
+}>();
 
-const updateNodeConfig = (data) => {
+const nowVal = ref(100);
+const isMinZoom = computed(() => nowVal.value <= MIN_ZOOM);
+const isMaxZoom = computed(() => nowVal.value >= MAX_ZOOM);
+const scaleStyle = computed(() => ({
+  transform: `scale(${nowVal.value / 100})`,
+}));
+
+const updateNodeConfig = (data: INodeConfig) => {
   emits("update:nodeConfig", data);
 };
 
+const printNodeConfig = () => {
+  const nodeConfigSnapshot = JSON.parse(JSON.stringify(toRaw(props.nodeConfig)));
+
+  console.log("nodeConfig:", nodeConfigSnapshot);
+};
+
 const zoomSize = (type: "+" | "-") => {
-  if (type === "-") {
-    if (nowVal.value == 50) {
-      return;
-    }
-    nowVal.value -= 10;
-  } else {
-    if (nowVal.value == 300) {
-      return;
-    }
-    nowVal.value += 10;
-  }
+  const nextValue =
+    type === "+" ? nowVal.value + ZOOM_STEP : nowVal.value - ZOOM_STEP;
+
+  nowVal.value = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, nextValue));
 };
 </script>
 
@@ -67,15 +86,14 @@ const zoomSize = (type: "+" | "-") => {
   right: 0;
   bottom: 0;
   z-index: 1;
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding-bottom: 30px;
+  overflow: hidden;
 }
 
 .flow-design {
   width: 100%;
   background-color: #f5f5f7;
   overflow: auto;
+  scrollbar-gutter: stable both-edges;
   position: absolute;
   bottom: 0;
   left: 0;
@@ -86,76 +104,104 @@ const zoomSize = (type: "+" | "-") => {
 .zoom {
   display: flex;
   position: fixed;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
   align-items: center;
-  -webkit-box-pack: justify;
-  -ms-flex-pack: justify;
   justify-content: space-between;
   height: 40px;
   width: 125px;
+  top: 16px;
   right: 40px;
   z-index: 10;
+  padding: 0 6px;
+  border: 1px solid #e7e9ee;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 8px 24px rgba(31, 35, 41, 0.08);
+  color: #4e5969;
+  font-size: 13px;
 }
 
 .zoom .zoom-in,
 .zoom .zoom-out {
-  width: 30px;
-  height: 30px;
+  position: relative;
+  width: 28px;
+  height: 28px;
   background: #fff;
-  color: #c1c1cd;
+  border: none;
+  border-radius: 4px;
+  color: #4e5969;
   cursor: pointer;
-  background-size: 100%;
-  background-repeat: no-repeat;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    opacity 0.2s ease;
 }
-.zoom .zoom-out {
-  background-image: url(https://gw.alicdn.com/tfs/TB1s0qhBHGYBuNjy0FoXXciBFXa-90-90.png);
+
+.zoom .zoom-in::before,
+.zoom .zoom-out::before,
+.zoom .zoom-in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
 }
-.zoom .zoom-out.disabled {
+
+.zoom .zoom-in::after {
+  transform: rotate(90deg);
+}
+
+.zoom .zoom-in:hover:not(:disabled),
+.zoom .zoom-out:hover:not(:disabled) {
+  background: #eef5ff;
+  color: #1677ff;
+}
+
+.zoom .zoom-in:disabled,
+.zoom .zoom-out:disabled {
+  cursor: not-allowed;
   opacity: 0.5;
 }
-.zoom .zoom-in {
-  background-image: url(https://gw.alicdn.com/tfs/TB1UIgJBTtYBeNjy1XdXXXXyVXa-90-90.png);
+
+.debug-node-config {
+  position: fixed;
+  top: 64px;
+  right: 40px;
+  z-index: 10;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #d6e4ff;
+  border-radius: 6px;
+  color: #1677ff;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 24px rgba(31, 35, 41, 0.08);
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
-.zoom .zoom-in.disabled {
-  opacity: 0.5;
+
+.debug-node-config:hover {
+  border-color: #91caff;
+  background: #f7fbff;
 }
 
 .flow-design .box-scale {
-  transform: scale(1);
   display: inline-block;
   position: relative;
   width: 100%;
+  min-height: 100%;
   padding: 54.5px 0;
-  -webkit-box-align: start;
-  -ms-flex-align: start;
   align-items: flex-start;
-  -webkit-box-pack: center;
-  -ms-flex-pack: center;
   justify-content: center;
-  -ms-flex-wrap: wrap;
   flex-wrap: wrap;
-  min-width: -webkit-min-content;
-  min-width: -moz-min-content;
   min-width: min-content;
   background-color: #f5f5f7;
-  transform-origin: 50% 0px 0px;
-}
-
-.flow-design .node-wrap {
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -ms-flex-wrap: wrap;
-  flex-wrap: wrap;
-  -webkit-box-flex: 1;
-  -ms-flex-positive: 1;
-  padding: 0 50px;
-  position: relative;
+  transform-origin: 50% 0 0;
+  transition: transform 0.18s ease;
 }
 
 .flow-design .end-node {
